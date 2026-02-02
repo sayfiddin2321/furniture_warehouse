@@ -1,0 +1,382 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Yillik Hisobot{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-calendar"></i> Yillik Hisobot: {{ year }}</h2>
+            <div class="btn-group">
+                <a href="{% url 'reports:pdf_report' 'yearly' %}" class="btn btn-danger">
+                    <i class="fas fa-file-pdf"></i> PDF
+                </a>
+                <button class="btn btn-success" onclick="exportToCSV('yearlyReportTable', 'yillik_hisobot_{{ year }}')">
+                    <i class="fas fa-file-excel"></i> Excel
+                </button>
+                <a href="{% url 'reports:monthly' %}" class="btn btn-info">
+                    <i class="fas fa-calendar-alt"></i> Oylik
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Yearly Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Jami harakatlar</h6>
+                        <h3 class="mb-0">{{ yearly_totals.total_movements }}</h3>
+                        <small>{{ year }} yil</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exchange-alt fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Kirim miqdori</h6>
+                        <h3 class="mb-0">{{ yearly_totals.total_income }}</h3>
+                        <small>dona</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-arrow-up fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Jami mahsulotlar</h6>
+                        <h3 class="mb-0">{{ yearly_totals.total_products }}</h3>
+                        <small>ta</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-boxes fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Kam qolgan</h6>
+                        <h3 class="mb-0">{{ yearly_totals.low_stock_products }}</h3>
+                        <small>ta mahsulot</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exclamation-triangle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Breakdown -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-line"></i> Oylik taqsimot</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="monthlyBreakdownTable">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Oy</th>
+                                <th>Harakatlar soni</th>
+                                <th>Kirim</th>
+                                <th>Chiqim</th>
+                                <th>Faollik darajasi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for month_stat in monthly_stats %}
+                            <tr>
+                                <td>
+                                    <strong>{{ month_stat.month }}. {{ month_stat.month_name }}</strong>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ month_stat.movements_count }}</span>
+                                </td>
+                                <td class="text-success">{{ month_stat.income }} dona</td>
+                                <td class="text-danger">{{ month_stat.outcome }} dona</td>
+                                <td>
+                                    {% if month_stat.movements_count > 100 %}
+                                        <span class="badge bg-success">Juda yuqori</span>
+                                    {% elif month_stat.movements_count > 50 %}
+                                        <span class="badge bg-primary">Yuqori</span>
+                                    {% elif month_stat.movements_count > 20 %}
+                                        <span class="badge bg-info">O'rtacha</span>
+                                    {% elif month_stat.movements_count > 5 %}
+                                        <span class="badge bg-warning">Kam</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Past</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-secondary">
+                            <tr>
+                                <th>YILLIK JAMI</th>
+                                <th>{{ yearly_totals.total_movements }}</th>
+                                <th>{{ yearly_totals.total_income }} dona</th>
+                                <th>{{ yearly_totals.total_outcome }} dona</th>
+                                <th>-</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Top Products This Year -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-trophy"></i> Yillik eng faol mahsulotlar</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="topProductsTable">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>#</th>
+                                <th>Mahsulot nomi</th>
+                                <th>Jami miqdor</th>
+                                <th>Harakatlar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in yearly_product_stats %}
+                            <tr>
+                                <td><strong>{{ forloop.counter }}</strong></td>
+                                <td>
+                                    <strong>{{ stat.product__name }}</strong>
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary">{{ stat.total_quantity }}</span>
+                                </td>
+                                <td>{{ stat.movements_count }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Category Stats -->
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-tags"></i> Kategoriyalar bo'yicha</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="categoryStatsTable">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Kategoriya</th>
+                                <th>Mahsulotlar</th>
+                                <th>Jami miqdor</th>
+                                <th>Harakatlar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in yearly_category_stats %}
+                            <tr>
+                                <td><strong>{{ stat.product__category__name }}</strong></td>
+                                <td>{{ stat.products_count }}</td>
+                                <td>
+                                    <span class="badge bg-success">{{ stat.total_quantity }}</span>
+                                </td>
+                                <td>{{ stat.movements_count }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Warehouse Yearly Stats -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-warehouse"></i> Omborlar bo'yicha yillik statistika</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="warehouseYearlyTable">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Ombor nomi</th>
+                                <th>Mahsulotlar</th>
+                                <th>Harakatlar soni</th>
+                                <th>Kirim</th>
+                                <th>Chiqim</th>
+                                <th>Yillik faollik</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for stat in yearly_warehouse_stats %}
+                            <tr>
+                                <td>
+                                    <strong>{{ stat.warehouse.name }}</strong>
+                                    <br><small class="text-muted">{{ stat.warehouse.address|truncatechars:50 }}</small>
+                                </td>
+                                <td>{{ stat.products_count }}</td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ stat.movements_count }}</span>
+                                </td>
+                                <td class="text-success">{{ stat.income }} dona</td>
+                                <td class="text-danger">{{ stat.outcome }} dona</td>
+                                <td>
+                                    {% if stat.movements_count > 500 %}
+                                        <span class="badge bg-success">Juda faol</span>
+                                    {% elif stat.movements_count > 200 %}
+                                        <span class="badge bg-primary">Faol</span>
+                                    {% elif stat.movements_count > 50 %}
+                                        <span class="badge bg-info">O'rtacha</span>
+                                    {% elif stat.movements_count > 10 %}
+                                        <span class="badge bg-warning">Kam faol</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Faol emas</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-secondary">
+                            <tr>
+                                <th>JAMI</th>
+                                <th>{{ yearly_totals.total_products }}</th>
+                                <th>{{ yearly_totals.total_movements }}</th>
+                                <th>{{ yearly_totals.total_income }} dona</th>
+                                <th>{{ yearly_totals.total_outcome }} dona</th>
+                                <th>-</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Overview -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-cogs"></i> Tizim umumiy holati ({{ year }})</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h4 class="text-primary">{{ yearly_totals.total_warehouses }}</h4>
+                            <p class="mb-0">Faol omborlar</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h4 class="text-success">{{ yearly_totals.total_categories }}</h4>
+                            <p class="mb-0">Kategoriyalar</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h4 class="text-info">{{ yearly_totals.total_products }}</h4>
+                            <p class="mb-0">Jami mahsulotlar</p>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-center">
+                            <h4 class="text-warning">{{ yearly_totals.low_stock_products }}</h4>
+                            <p class="mb-0">Kam qolgan mahsulotlar</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Back Button -->
+<div class="mt-4">
+    <a href="{% url 'reports:dashboard' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left"></i> Hisobotlar bosh sahifasiga qaytish
+    </a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function exportToCSV(tableId, filename) {
+        const table = document.getElementById(tableId);
+        if (!table) {
+            alert('Jadval topilmadi!');
+            return;
+        }
+
+        let csv = [];
+
+        // Headers
+        const headers = [];
+        for (let i = 0; i < table.rows[0].cells.length; i++) {
+            headers.push(table.rows[0].cells[i].textContent.trim());
+        }
+        csv.push(headers.join(','));
+
+        // Data rows
+        for (let i = 1; i < table.rows.length; i++) {
+            const row = [];
+            for (let j = 0; j < table.rows[i].cells.length; j++) {
+                row.push(table.rows[i].cells[j].textContent.trim());
+            }
+            csv.push(row.join(','));
+        }
+
+        // Download
+        const csvContent = csv.join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = filename + '.csv';
+        link.click();
+    }
+</script>
+{% endblock %}

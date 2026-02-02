@@ -1,0 +1,228 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Oylik Hisobot{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-calendar-alt"></i> Oylik Hisobot: {{ month }}</h2>
+            <div>
+                <a href="{% url 'reports:pdf_report' 'monthly' %}" class="btn btn-danger">
+                    <i class="fas fa-file-pdf"></i> PDF
+                </a>
+                <button class="btn btn-success" onclick="exportToCSV('monthlyReportTable', 'oylik_hisobot_{{ month|slugify }}')">
+                    <i class="fas fa-file-excel"></i> Excel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Jami harakatlar</h6>
+                        <h3 class="mb-0">{{ movements }}</h3>
+                        <small>{{ month }}</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exchange-alt fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Inventarizatsiya qiymati</h6>
+                        <h3 class="mb-0">{{ total_inventory_value|floatformat:0 }}</h3>
+                        <small>so'm</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-dollar-sign fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Kam qolgan mahsulotlar</h6>
+                        <h3 class="mb-0">{{ low_stock_total }}</h3>
+                        <small>ta mahsulot</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exclamation-triangle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Products Table -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-boxes"></i> Mahsulotlar tafsilotlari</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="monthlyProductsTable">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Mahsulot nomi</th>
+                                <th>Kategoriya</th>
+                                <th>Ombor</th>
+                                <th>Boshlang'ich miqdor</th>
+                                <th>Kirim</th>
+                                <th>Chiqim</th>
+                                <th>Joriy miqdor</th>
+                                <th>Jami qiymat</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in all_products %}
+                            <tr>
+                                <td>
+                                    <strong>{{ product.name }}</strong>
+                                    {% if product.barcode %}
+                                    <br><small class="text-muted">{{ product.barcode }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>{{ product.category.name }}</td>
+                                <td>{{ product.warehouse.name }}</td>
+                                <td>{{ product.initial_quantity|default:0 }}</td>
+                                <td class="text-success">{{ product.monthly_income|default:0 }}</td>
+                                <td class="text-danger">{{ product.monthly_outcome|default:0 }}</td>
+                                <td>
+                                    <span class="badge bg-primary">{{ product.quantity }}</span>
+                                </td>
+                                <td>{{ product.get_total_value|floatformat:0 }} so'm</td>
+                                <td>
+                                    {% if product.quantity <= 0 %}
+                                        <span class="badge bg-danger">Tugagan</span>
+                                    {% elif product.quantity <= product.min_quantity %}
+                                        <span class="badge bg-warning">Kam</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Yetarli</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Warehouse Inventory Table -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-warehouse"></i> Omborlar bo'yicha inventarizatsiya</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="monthlyReportTable">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Ombor nomi</th>
+                                <th>Mahsulotlar soni</th>
+                                <th>Jami miqdor</th>
+                                <th>Jami qiymat</th>
+                                <th>Kam qolgan</th>
+                                <th>Holat</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in warehouse_inventory %}
+                            <tr>
+                                <td>
+                                    <strong>{{ item.warehouse.name }}</strong><br>
+                                    <small class="text-muted">{{ item.warehouse.address|truncatechars:50 }}</small>
+                                </td>
+                                <td>{{ item.product_count }}</td>
+                                <td>{{ item.total_quantity }}</td>
+                                <td>{{ item.total_value|floatformat:0 }} so'm</td>
+                                <td>
+                                    {% if item.low_stock > 0 %}
+                                        <span class="badge bg-danger">{{ item.low_stock }}</span>
+                                    {% else %}
+                                        <span class="badge bg-success">0</span>
+                                    {% endif %}
+                                </td>
+
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                        <tfoot class="table-dark">
+                            <tr>
+                                <th>Jami</th>
+                                <th>{{ warehouse_inventory|length }}</th>
+                                <th>{{ total_quantity_sum }}</th>
+                                <th>{{ total_inventory_value|floatformat:0 }} so'm</th>
+                                <th>{{ low_stock_total }}</th>
+                                <th>-</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function exportToCSV(tableId, filename) {
+        const table = document.getElementById(tableId);
+        let csv = [];
+        
+        // Headers
+        const headers = [];
+        for (let i = 0; i < table.rows[0].cells.length; i++) {
+            headers.push(table.rows[0].cells[i].textContent.trim());
+        }
+        csv.push(headers.join(','));
+        
+        // Data rows
+        for (let i = 1; i < table.rows.length; i++) {
+            const row = [];
+            for (let j = 0; j < table.rows[i].cells.length; j++) {
+                row.push(table.rows[i].cells[j].textContent.trim());
+            }
+            csv.push(row.join(','));
+        }
+        
+        // Download
+        const csvContent = csv.join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = filename + '.csv';
+        link.click();
+    }
+</script>
+{% endblock %}

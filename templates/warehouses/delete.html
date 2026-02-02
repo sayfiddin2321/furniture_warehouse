@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Omborni O'chirish{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-exclamation-triangle"></i> Omborni O'chirish
+                </h4>
+            </div>
+            
+            <div class="card-body text-center">
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle fa-3x mb-3"></i>
+                    <h5>Diqqat!</h5>
+                    <p>Ushbu ombordagi barcha mahsulotlar o'chiriladi!</p>
+                </div>
+                
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h5>{{ warehouse.name }}</h5>
+                        <p class="text-muted mb-0">
+                            <i class="fas fa-map-marker-alt"></i> {{ warehouse.address }}
+                        </p>
+                        <p class="text-muted">
+                            <i class="fas fa-user-tie"></i> {{ warehouse.responsible_person }}
+                        </p>
+                        
+                        <div class="alert alert-warning">
+                            <i class="fas fa-boxes"></i> 
+                            Omborda <strong>{{ warehouse.get_total_products }}</strong> ta mahsulot mavjud
+                        </div>
+                    </div>
+                </div>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'warehouses:list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-times"></i> Bekor qilish
+                        </a>
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-trash"></i> Ha, o'chirishni tasdiqlayman
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card-footer text-center">
+                <small class="text-muted">
+                    <i class="fas fa-info-circle"></i>
+                    O'chirilgan ombor va uning mahsulotlari qayta tiklanmaydi
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

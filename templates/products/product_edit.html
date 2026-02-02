@@ -1,0 +1,316 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Mahsulotni tahrirlash{% endblock %}
+
+{% block extra_css %}
+<style>
+    .image-preview {
+        width: 200px;
+        height: 200px;
+        border: 2px dashed #ddd;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        cursor: pointer;
+    }
+    
+    .image-preview img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: cover;
+    }
+    
+    .form-section {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h4 class="mb-0">
+                    <i class="fas fa-edit"></i> Mahsulotni tahrirlash: {{ product.name }}
+                </h4>
+            </div>
+            
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" novalidate id="productForm">
+                    {% csrf_token %}
+                    
+                    <!-- Asosiy ma'lumotlar -->
+                    <div class="form-section">
+                        <h5><i class="fas fa-info-circle"></i> Asosiy ma'lumotlar</h5>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Mahsulot nomi *</label>
+                                {{ form.name }}
+                                {% if form.name.errors %}
+                                <div class="text-danger small">{{ form.name.errors }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Kategoriya *</label>
+                                {{ form.category }}
+                                {% if form.category.errors %}
+                                <div class="text-danger small">{{ form.category.errors }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Material *</label>
+                                {{ form.material }}
+                                {% if form.material.errors %}
+                                <div class="text-danger small">{{ form.material.errors }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Rang *</label>
+                                {{ form.color }}
+                                {% if form.color.errors %}
+                                <div class="text-danger small">{{ form.color.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Narx va miqdor -->
+                    <div class="form-section">
+                        <h5><i class="fas fa-money-bill-wave"></i> Narx va miqdor</h5>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Narxi (so'm) *</label>
+                                <div class="input-group">
+                                    {{ form.price }}
+                                    <span class="input-group-text">so'm</span>
+                                </div>
+                                {% if form.price.errors %}
+                                <div class="text-danger small">{{ form.price.errors }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Joriy miqdor *</label>
+                                <div class="input-group">
+                                    {{ form.quantity }}
+                                    <span class="input-group-text">dona</span>
+                                </div>
+                                {% if form.quantity.errors %}
+                                <div class="text-danger small">{{ form.quantity.errors }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Minimal miqdor *</label>
+                                <div class="input-group">
+                                    {{ form.min_quantity }}
+                                    <span class="input-group-text">dona</span>
+                                </div>
+                                {% if form.min_quantity.errors %}
+                                <div class="text-danger small">{{ form.min_quantity.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Ombor va identifikatsiya -->
+                    <div class="form-section">
+                        <h5><i class="fas fa-warehouse"></i> Ombor va identifikatsiya</h5>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Ombor *</label>
+                                {{ form.warehouse }}
+                                {% if form.warehouse.errors %}
+                                <div class="text-danger small">{{ form.warehouse.errors }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Shtrix-kod</label>
+                                <div class="input-group">
+                                    {{ form.barcode }}
+                                    <button type="button" class="btn btn-outline-secondary" onclick="generateBarcode()">
+                                        <i class="fas fa-barcode"></i> Yaratish
+                                    </button>
+                                </div>
+                                {% if form.barcode.errors %}
+                                <div class="text-danger small">{{ form.barcode.errors }}</div>
+                                {% endif %}
+                                <small class="text-muted">Agar bo'sh qoldirsangiz, avtomatik yaratiladi</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tavsif va rasm -->
+                    <div class="form-section">
+                        <h5><i class="fas fa-edit"></i> Qo'shimcha ma'lumotlar</h5>
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                <label class="form-label">Tavsif (ixtiyoriy)</label>
+                                {{ form.description }}
+                                {% if form.description.errors %}
+                                <div class="text-danger small">{{ form.description.errors }}</div>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Mahsulot rasmi (ixtiyoriy)</label>
+                                <div class="image-preview mb-2" id="imagePreview" onclick="document.getElementById('id_image').click()">
+                                    {% if product.image %}
+                                        <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                                    {% else %}
+                                        <div class="text-center text-muted">
+                                            <i class="fas fa-camera fa-3x mb-2"></i><br>
+                                            Rasmni yuklash uchun bosing
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                {{ form.image }}
+                                {% if form.image.errors %}
+                                <div class="text-danger small">{{ form.image.errors }}</div>
+                                {% endif %}
+                                <small class="text-muted">JPG, PNG, maksimal 5MB</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'products:detail' product.pk %}" class="btn btn-outline-secondary me-md-2">
+                            <i class="fas fa-times"></i> Bekor qilish
+                        </a>
+                        <button type="submit" class="btn btn-warning">
+                            <i class="fas fa-save"></i> Mahsulotni yangilash
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Help Card -->
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h6 class="mb-0"><i class="fas fa-question-circle"></i> Yordam</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Majburiy maydonlar:</h6>
+                        <ul>
+                            <li>Mahsulot nomi</li>
+                            <li>Kategoriya</li>
+                            <li>Narx</li>
+                            <li>Miqdor</li>
+                            <li>Ombor</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Maslahatlar:</h6>
+                        <ul>
+                            <li>Minimal miqdor ogohlantirishlar uchun muhim</li>
+                            <li>Shtrix-kodni skanerlash orqali tez qidirish mumkin</li>
+                            <li>Rasm mahsulotni tanib olishni osonlashtiradi</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Image preview
+        const imageInput = document.getElementById('id_image');
+        const imagePreview = document.getElementById('imagePreview');
+        
+        imageInput.addEventListener('change', function() {
+            const file = this.files[0];
+            if (file) {
+                const reader = new FileReader();
+                
+                reader.addEventListener('load', function() {
+                    imagePreview.innerHTML = `<img src="${reader.result}" alt="Preview">`;
+                });
+                
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        // Barcode generation
+        window.generateBarcode = function() {
+            const barcodeInput = document.getElementById('id_barcode');
+            const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            let result = '';
+            
+            for (let i = 0; i < 13; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            
+            barcodeInput.value = result;
+            showToast('Yangi shtrix-kod yaratildi', 'success');
+        };
+        
+        // Form validation
+        const form = document.getElementById('productForm');
+        form.addEventListener('submit', function(e) {
+            let isValid = true;
+            const requiredFields = form.querySelectorAll('[required]');
+            
+            requiredFields.forEach(field => {
+                if (!field.value.trim()) {
+                    isValid = false;
+                    field.classList.add('is-invalid');
+                } else {
+                    field.classList.remove('is-invalid');
+                }
+            });
+            
+            if (!isValid) {
+                e.preventDefault();
+                showToast('Iltimos, barcha majburiy maydonlarni to\'ldiring', 'error');
+            }
+        });
+        
+        // Auto-calculate total value
+        const priceInput = document.getElementById('id_price');
+        const quantityInput = document.getElementById('id_quantity');
+        const totalValueDisplay = document.createElement('div');
+        totalValueDisplay.className = 'mt-2 text-end';
+        totalValueDisplay.id = 'totalValueDisplay';
+        
+        if (priceInput && quantityInput) {
+            priceInput.parentNode.parentNode.appendChild(totalValueDisplay);
+            
+            function updateTotalValue() {
+                const price = parseFloat(priceInput.value) || 0;
+                const quantity = parseInt(quantityInput.value) || 0;
+                const total = price * quantity;
+                
+                totalValueDisplay.innerHTML = `
+                    <strong>Jami qiymat: ${total.toLocaleString('uz-UZ')} so'm</strong>
+                `;
+            }
+            
+            priceInput.addEventListener('input', updateTotalValue);
+            quantityInput.addEventListener('input', updateTotalValue);
+            
+            // Initial calculation
+            updateTotalValue();
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Inventarizatsiya Dashboard{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-chart-line"></i> Inventarizatsiya Dashboard</h2>
+            <div>
+                <a href="{% url 'inventory:movement_list' %}" class="btn btn-outline-primary">
+                    <i class="fas fa-list"></i> Barcha harakatlar
+                </a>
+                <a href="{% url 'inventory:income_create' %}" class="btn btn-success">
+                    <i class="fas fa-plus"></i> Kirim
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Kirim</h6>
+                        <h3 class="mb-0">{{ income_total }}</h3>
+                        <small>Oxirgi 7 kun</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-arrow-up fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Chiqim</h6>
+                        <h3 class="mb-0">{{ outcome_total }}</h3>
+                        <small>Oxirgi 7 kun</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-arrow-down fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">O'tkazma</h6>
+                        <h3 class="mb-0">{{ transfer_total }}</h3>
+                        <small>Oxirgi 7 kun</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exchange-alt fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Jami harakat</h6>
+                        <h3 class="mb-0">{{ movement_count }}</h3>
+                        <small>Oxirgi 7 kun</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-chart-bar fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-bolt"></i> Tez harakatlar</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <a href="{% url 'inventory:income_create' %}" class="btn btn-success btn-lg w-100">
+                            <i class="fas fa-plus-circle fa-2x d-block mb-2"></i>
+                            Kirim qilish
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{% url 'inventory:outcome_create' %}" class="btn btn-danger btn-lg w-100">
+                            <i class="fas fa-minus-circle fa-2x d-block mb-2"></i>
+                            Chiqim qilish
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{% url 'inventory:transfer_create' %}" class="btn btn-info btn-lg w-100">
+                            <i class="fas fa-exchange-alt fa-2x d-block mb-2"></i>
+                            O'tkazma
+                        </a>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <a href="{% url 'inventory:adjustment_create' %}" class="btn btn-warning btn-lg w-100">
+                            <i class="fas fa-balance-scale fa-2x d-block mb-2"></i>
+                            Tuzatish
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Movements -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history"></i> Oxirgi harakatlar</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_movements %}
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>Vaqt</th>
+                                    <th>Turi</th>
+                                    <th>Mahsulot</th>
+                                    <th>Miqdor</th>
+                                    <th>Ombor</th>
+                                    <th>Amal qilgan</th>
+                                    <th>Amal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for movement in recent_movements %}
+                                <tr>
+                                    <td>{{ movement.created_at|date:"d.m.Y H:i" }}</td>
+                                    <td>
+                                        {% if movement.movement_type == 'income' %}
+                                            <span class="badge bg-success">Kirim</span>
+                                        {% elif movement.movement_type == 'outcome' %}
+                                            <span class="badge bg-danger">Chiqim</span>
+                                        {% elif movement.movement_type == 'transfer' %}
+                                            <span class="badge bg-info">O'tkazma</span>
+                                        {% elif movement.movement_type == 'adjustment' %}
+                                            <span class="badge bg-warning">Tuzatish</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <strong>{{ movement.product.name }}</strong>
+                                        {% if movement.product.barcode %}
+                                        <br><small class="text-muted">{{ movement.product.barcode }}</small>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ movement.quantity }}</td>
+                                    <td>
+                                        {% if movement.from_warehouse and movement.to_warehouse %}
+                                            {{ movement.from_warehouse.name }} → {{ movement.to_warehouse.name }}
+                                        {% elif movement.from_warehouse %}
+                                            {{ movement.from_warehouse.name }}
+                                        {% elif movement.to_warehouse %}
+                                            {{ movement.to_warehouse.name }}
+                                        {% else %}
+                                            -
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ movement.created_by.get_full_name|default:movement.created_by.username }}</td>
+                                    <td>
+                                        <a href="{% url 'inventory:movement_detail' movement.pk %}" class="btn btn-sm btn-outline-primary">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-inbox fa-4x text-muted mb-3"></i>
+                        <h5 class="text-muted">Hali harakatlar yo'q</h5>
+                        <p class="text-muted">Birinchi harakatingizni qayd eting</p>
+                        <a href="{% url 'inventory:income_create' %}" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Kirim qilish
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

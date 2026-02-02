@@ -1,0 +1,347 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if warehouse %}{{ warehouse.name }} - Ombor Hisoboti{% else %}Barcha Omborlar Hisoboti{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>
+                <i class="fas fa-warehouse"></i>
+                {% if warehouse %}{{ warehouse.name }} Ombor Hisoboti{% else %}Barcha Omborlar Hisoboti{% endif %}
+            </h2>
+            <div>
+                <a href="{% url 'reports:pdf_report' 'warehouse' %}" class="btn btn-danger">
+                    <i class="fas fa-file-pdf"></i> PDF
+                </a>
+                <button class="btn btn-success" onclick="exportToCSV('warehouseReportTable', 'ombor_hisoboti_{{ warehouse.name|default:"barcha"|slugify }}')">
+                    <i class="fas fa-file-excel"></i> Excel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Search Form -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-search"></i> Mahsulotlarni qidirish</h5>
+            </div>
+            <div class="card-body">
+                <form method="get" class="row g-3">
+                    <div class="col-md-3">
+                        <label for="id_name" class="form-label">Mahsulot nomi</label>
+                        {{ search_form.name }}
+                    </div>
+                    <div class="col-md-2">
+                        <label for="id_category" class="form-label">Kategoriya</label>
+                        {{ search_form.category }}
+                    </div>
+                    <div class="col-md-2">
+                        <label for="id_material" class="form-label">Material</label>
+                        {{ search_form.material }}
+                    </div>
+                    <div class="col-md-2">
+                        <label for="id_min_price" class="form-label">Min narx</label>
+                        {{ search_form.min_price }}
+                    </div>
+                    <div class="col-md-2">
+                        <label for="id_max_price" class="form-label">Max narx</label>
+                        {{ search_form.max_price }}
+                    </div>
+                    <div class="col-md-1 d-flex align-items-end">
+                        <div class="form-check">
+                            {{ search_form.low_stock }}
+                            <label for="id_low_stock" class="form-check-label">
+                                Kam qolgan
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search"></i> Qidirish
+                        </button>
+                        <a href="{% if warehouse %}{% url 'reports:warehouse_detail' warehouse.pk %}{% else %}{% url 'reports:warehouse' %}{% endif %}" class="btn btn-secondary">
+                            <i class="fas fa-times"></i> Tozalash
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Jami mahsulot</h6>
+                        <h3 class="mb-0">{{ total_products }}</h3>
+                        <small>ta</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-boxes fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Jami miqdor</h6>
+                        <h3 class="mb-0">{{ total_quantity }}</h3>
+                        <small>dona</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-hashtag fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Jami qiymat</h6>
+                        <h3 class="mb-0">{{ total_value|floatformat:0 }}</h3>
+                        <small>so'm</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-dollar-sign fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card bg-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Kam qolgan</h6>
+                        <h3 class="mb-0">{{ low_stock }}</h3>
+                        <small>ta mahsulot</small>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exclamation-triangle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Products Table -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-list"></i> Mahsulotlar ro'yxati</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="warehouseReportTable">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Rasm</th>
+                                <th>Mahsulot nomi</th>
+                                <th>Kategoriya</th>
+                                <th>Miqdor</th>
+                                <th>Narx</th>
+                                <th>Jami qiymat</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in products %}
+                            <tr>
+                                <td>
+                                    {% if product.image %}
+                                        <img src="{{ product.image.url }}" alt="{{ product.name }}"
+                                             class="rounded" style="width: 50px; height: 50px; object-fit: cover;">
+                                    {% else %}
+                                        <div class="bg-light rounded d-flex align-items-center justify-content-center"
+                                             style="width: 50px; height: 50px;">
+                                            <i class="fas fa-image text-muted"></i>
+                                        </div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong>{{ product.name }}</strong>
+                                    {% if product.barcode %}
+                                    <br><small class="text-muted">{{ product.barcode }}</small>
+                                    {% endif %}
+                                </td>
+                                <td>{{ product.category.name }}</td>
+                                <td>
+                                    <span class="badge bg-primary">{{ product.quantity }}</span>
+                                </td>
+                                <td>{{ product.price|floatformat:0 }} so'm</td>
+                                <td>{{ product.get_total_value|floatformat:0 }} so'm</td>
+                                <td>
+                                    {% if product.quantity <= 0 %}
+                                        <span class="badge bg-danger">Tugagan</span>
+                                    {% elif product.quantity <= product.min_quantity %}
+                                        <span class="badge bg-warning">Kam</span>
+                                    {% else %}
+                                        <span class="badge bg-success">Yetarli</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination -->
+                {% if products.paginator.num_pages > 1 %}
+                <nav aria-label="Page navigation" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if products.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                                <i class="fas fa-angle-double-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ products.previous_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                                <i class="fas fa-angle-left"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        {% for num in products.paginator.page_range %}
+                            {% if products.number == num %}
+                            <li class="page-item active">
+                                <span class="page-link">{{ num }}</span>
+                            </li>
+                            {% elif num > products.number|add:'-3' and num < products.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">{{ num }}</a>
+                            </li>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if products.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ products.next_page_number }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                                <i class="fas fa-angle-right"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ products.paginator.num_pages }}{% for key,value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                                <i class="fas fa-angle-double-right"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Movements -->
+{% if movements %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history"></i> Oxirgi harakatlar</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Vaqt</th>
+                                <th>Turi</th>
+                                <th>Mahsulot</th>
+                                <th>Miqdor</th>
+                                <th>Amal qilgan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for movement in movements %}
+                            <tr>
+                                <td>{{ movement.created_at|date:"d.m.Y H:i" }}</td>
+                                <td>
+                                    {% if movement.movement_type == 'income' %}
+                                        <span class="badge bg-success">Kirim</span>
+                                    {% elif movement.movement_type == 'outcome' %}
+                                        <span class="badge bg-danger">Chiqim</span>
+                                    {% elif movement.movement_type == 'transfer' %}
+                                        <span class="badge bg-info">O'tkazma</span>
+                                    {% elif movement.movement_type == 'adjustment' %}
+                                        <span class="badge bg-warning">Tuzatish</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ movement.product.name }}</td>
+                                <td>{{ movement.quantity }}</td>
+                                <td>{{ movement.created_by.get_full_name|default:movement.created_by.username }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Back Button -->
+<div class="mt-4">
+    <a href="{% url 'reports:dashboard' %}" class="btn btn-outline-secondary">
+        <i class="fas fa-arrow-left"></i> Hisobotlar sahifasiga qaytish
+    </a>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function exportToCSV(tableId, filename) {
+        const table = document.getElementById(tableId);
+        let csv = [];
+        
+        // Headers
+        const headers = [];
+        for (let i = 0; i < table.rows[0].cells.length; i++) {
+            headers.push(table.rows[0].cells[i].textContent.trim());
+        }
+        csv.push(headers.join(','));
+        
+        // Data rows
+        for (let i = 1; i < table.rows.length; i++) {
+            const row = [];
+            for (let j = 0; j < table.rows[i].cells.length; j++) {
+                row.push(table.rows[i].cells[j].textContent.trim());
+            }
+            csv.push(row.join(','));
+        }
+        
+        // Download
+        const csvContent = csv.join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = filename + '.csv';
+        link.click();
+    }
+</script>
+{% endblock %}

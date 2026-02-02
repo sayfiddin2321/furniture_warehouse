@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Foydalanuvchilar{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-users"></i> Foydalanuvchilar</h2>
+    <a href="{% url 'accounts:register' %}" class="btn btn-success">
+        <i class="fas fa-user-plus"></i> Yangi foydalanuvchi
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">Barcha foydalanuvchilar ro'yxati</h5>
+    </div>
+    
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Foydalanuvchi</th>
+                        <th>Ism/Familiya</th>
+                        <th>Rol</th>
+                        <th>Ombor</th>
+                        <th>Telefon</th>
+                        <th>Ro'yxatdan o'tgan</th>
+                        <th>Holat</th>
+                        <th>Amallar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            <strong>{{ user.username }}</strong><br>
+                            <small class="text-muted">{{ user.email|default:"Email yo'q" }}</small>
+                        </td>
+                        <td>{{ user.first_name }} {{ user.last_name }}</td>
+                        <td>
+                            {% if user.is_administrator %}
+                                <span class="badge bg-danger">Admin</span>
+                            {% else %}
+                                <span class="badge bg-info">Omborchi</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.warehouse %}
+                                <span class="badge bg-secondary">{{ user.warehouse.name }}</span>
+                            {% else %}
+                                <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ user.phone|default:"-" }}</td>
+                        <td>{{ user.date_joined|date:"d.m.Y" }}</td>
+                        <td>
+                            {% if user.is_active %}
+                                <span class="badge bg-success">Faol</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Nofaol</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="btn-group btn-group-sm">
+                                {% if user.is_active %}
+                                <a href="{% url 'accounts:deactivate_user' user.id %}" class="btn btn-outline-danger" 
+                                   onclick="return confirm('Haqiqatan ham bu foydalanuvchini deaktivatsiya qilmoqchimisiz?')">
+                                    <i class="fas fa-user-times"></i> Deaktivatsiya
+                                </a>
+                                {% else %}
+                                <span class="text-muted small">Nofaol</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">
+                            <i class="fas fa-users fa-2x mb-3"></i><br>
+                            Hozircha foydalanuvchilar mavjud emas
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

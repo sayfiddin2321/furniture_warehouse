@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Omborlar{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-warehouse"></i> Omborlar</h2>
+    <a href="{% url 'warehouses:create' %}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Yangi ombor
+    </a>
+</div>
+
+<div class="row">
+    {% for warehouse in warehouses %}
+    <div class="col-md-6 col-lg-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-warehouse"></i> {{ warehouse.name }}
+                </h5>
+            </div>
+            
+            <div class="card-body">
+                <p class="card-text">
+                    <i class="fas fa-map-marker-alt"></i> 
+                    <strong>Manzil:</strong><br>
+                    {{ warehouse.address|truncatechars:100 }}
+                </p>
+                
+                <p class="card-text">
+                    <i class="fas fa-user-tie"></i> 
+                    <strong>Mas'ul shaxs:</strong><br>
+                    {{ warehouse.responsible_person }}
+                </p>
+                
+                <p class="card-text">
+                    <i class="fas fa-phone"></i> 
+                    <strong>Telefon:</strong><br>
+                    {{ warehouse.phone|default:"-" }}
+                </p>
+                
+                <hr>
+                
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="stat-value text-primary">
+                            {{ warehouse.get_total_products }}
+                        </div>
+                        <div class="stat-label">Mahsulotlar</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-value text-success">
+                            {{ warehouse.get_total_value|floatformat:0 }} so'm
+                        </div>
+                        <div class="stat-label">Jami qiymat</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-footer">
+                <div class="d-flex justify-content-between">
+                    <a href="{% url 'warehouses:detail' warehouse.pk %}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-eye"></i> Ko'rish
+                    </a>
+                    <div>
+                        <a href="{% url 'warehouses:edit' warehouse.pk %}" class="btn btn-sm btn-outline-warning">
+                            <i class="fas fa-edit"></i>
+                        </a>
+                        <a href="{% url 'warehouses:delete' warehouse.pk %}" class="btn btn-sm btn-outline-danger">
+                            <i class="fas fa-trash"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i>
+            Hozircha omborlar mavjud emas. Birinchi omboringizni yarating.
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

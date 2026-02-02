@@ -1,0 +1,304 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-card {
+        transition: all 0.3s;
+        border-left: 5px solid;
+    }
+    
+    .dashboard-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    }
+    
+    .card-income { border-left-color: #28a745; }
+    .card-outcome { border-left-color: #dc3545; }
+    .card-stock { border-left-color: #007bff; }
+    .card-value { border-left-color: #ffc107; }
+    
+    .chart-container {
+        height: 300px;
+        position: relative;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-tachometer-alt"></i> Dashboard</h2>
+    <div class="btn-group">
+        <button class="btn btn-outline-secondary" onclick="window.print()">
+            <i class="fas fa-print"></i> Print
+        </button>
+        <a href="{% url 'reports:daily' %}" class="btn btn-primary">
+            <i class="fas fa-chart-bar"></i> Hisobotlar
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card dashboard-card card-stock h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">Jami Mahsulotlar</h6>
+                        <h2 class="mb-0">{{ total_products }}</h2>
+                        <p class="text-muted mb-0">dona mahsulot</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-boxes fa-2x text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card dashboard-card card-value h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">Jami Qiymat</h6>
+                        <h2 class="mb-0">{{ total_value|floatformat:0 }}</h2>
+                        <p class="text-muted mb-0">so'm</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-money-bill-wave fa-2x text-warning"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card dashboard-card h-100" style="border-left-color: #17a2b8;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">Omborlar</h6>
+                        <h2 class="mb-0">{{ warehouses_count }}</h2>
+                        <p class="text-muted mb-0">ta ombor</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-warehouse fa-2x text-info"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card dashboard-card h-100" style="border-left-color: #6f42c1;">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-muted">Kam Qolgan</h6>
+                        <h2 class="mb-0">{{ low_stock }}</h2>
+                        <p class="text-muted mb-0">ta mahsulot</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exclamation-triangle fa-2x text-danger"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts and Recent Data -->
+<div class="row">
+    <!-- Recent Movements -->
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history"></i> So'nggi Harakatlar</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Vaqt</th>
+                                <th>Mahsulot</th>
+                                <th>Turi</th>
+                                <th>Miqdor</th>
+                                <th>Kim</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for movement in recent_movements %}
+                            <tr>
+                                <td>{{ movement.created_at|date:"H:i" }}</td>
+                                <td>
+                                    <small>{{ movement.product.name|truncatechars:20 }}</small>
+                                </td>
+                                <td>
+                                    {% if movement.movement_type == 'income' %}
+                                    <span class="badge bg-success">Kirim</span>
+                                    {% elif movement.movement_type == 'outcome' %}
+                                    <span class="badge bg-danger">Chiqim</span>
+                                    {% elif movement.movement_type == 'transfer' %}
+                                    <span class="badge bg-info">O'tkazma</span>
+                                    {% else %}
+                                    <span class="badge bg-warning">Tuzatish</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ movement.quantity }} dona</td>
+                                <td>{{ movement.created_by.username }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">
+                                    Hozircha harakatlar mavjud emas
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card-footer text-end">
+                <a href="{% url 'inventory:movement_list' %}" class="btn btn-sm btn-outline-primary">
+                    <i class="fas fa-list"></i> Barcha harakatlar
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-bolt"></i> Tezkor Amallar</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'inventory:income_create' %}" class="btn btn-success btn-lg">
+                        <i class="fas fa-plus-circle"></i> Kirim Qilish
+                    </a>
+                    <a href="{% url 'inventory:outcome_create' %}" class="btn btn-danger btn-lg">
+                        <i class="fas fa-minus-circle"></i> Chiqim Qilish
+                    </a>
+                    
+                    {% if user.is_administrator %}
+                    <a href="{% url 'products:create' %}" class="btn btn-primary btn-lg">
+                        <i class="fas fa-plus"></i> Yangi Mahsulot
+                    </a>
+                    <a href="{% url 'reports:daily' %}" class="btn btn-info btn-lg">
+                        <i class="fas fa-chart-pie"></i> Hisobotlar
+                    </a>
+                    {% endif %}
+                    
+                    <a href="{% url 'inventory:dashboard' %}" class="btn btn-secondary btn-lg">
+                        <i class="fas fa-exchange-alt"></i> Inventarizatsiya
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- System Info -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-info-circle"></i> Tizim Ma'lumotlari</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Foydalanuvchi:</span>
+                        <strong>{{ user.username }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Rol:</span>
+                        <strong>{{ user.get_role_display }}</strong>
+                    </li>
+                    {% if user.warehouse %}
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Ombor:</span>
+                        <strong>{{ user.warehouse.name }}</strong>
+                    </li>
+                    {% endif %}
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Bugun:</span>
+                        <strong>{% now "d.m.Y" %}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Vaqt:</span>
+                        <strong>{% now "H:i" %}</strong>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Warehouse Status (for Admin) -->
+{% if user.is_administrator and warehouses %}
+<div class="card mt-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-warehouse"></i> Omborlar Holati</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            {% for warehouse in warehouses %}
+            <div class="col-md-4 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h6>{{ warehouse.name }}</h6>
+                        <p class="text-muted mb-2">
+                            <i class="fas fa-map-marker-alt"></i> {{ warehouse.address|truncatechars:30 }}
+                        </p>
+                        
+                        <div class="progress mb-2">
+                            {% with products=warehouse.products.all %}
+                            {% with total=products.count %}
+                            {% with low=products.filter|default:0 %}
+                            {% widthratio low total 100 as percent %}
+                            <div class="progress-bar bg-warning" style="width: {{ percent }}%">
+                                {{ low }} kam
+                            </div>
+                            {% endwith %}
+                            {% endwith %}
+                            {% endwith %}
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <small>Mahsulotlar: <strong>{{ warehouse.get_total_products }}</strong></small>
+                            <small>Qiymat: <strong>{{ warehouse.get_total_value|floatformat:0 }}</strong></small>
+                        </div>
+                    </div>
+                    <div class="card-footer p-2">
+                        <a href="{% url 'warehouses:detail' warehouse.pk %}" class="btn btn-sm btn-outline-primary w-100">
+                            <i class="fas fa-eye"></i> Ko'rish
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Auto-refresh dashboard every 60 seconds
+    setTimeout(function() {
+        window.location.reload();
+    }, 60000);
+    
+    // Initialize tooltips
+    document.addEventListener('DOMContentLoaded', function() {
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    });
+</script>
+{% endblock %}

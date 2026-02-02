@@ -1,0 +1,236 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Inventar Harakatlari{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-exchange-alt"></i> Inventar Harakatlari</h2>
+    <div class="btn-group">
+        <a href="{% url 'inventory:income_create' %}" class="btn btn-success">
+            <i class="fas fa-plus-circle"></i> Kirim
+        </a>
+        <a href="{% url 'inventory:outcome_create' %}" class="btn btn-danger">
+            <i class="fas fa-minus-circle"></i> Chiqim
+        </a>
+        {% if user.is_administrator %}
+        <a href="{% url 'inventory:transfer_create' %}" class="btn btn-info">
+            <i class="fas fa-exchange-alt"></i> O'tkazma
+        </a>
+        {% endif %}
+        <a href="{% url 'inventory:adjustment_create' %}" class="btn btn-warning">
+            <i class="fas fa-adjust"></i> Tuzatish
+        </a>
+    </div>
+</div>
+
+<!-- Filter Section -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-filter"></i> Filter</h5>
+    </div>
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label">Harakat turi</label>
+                <select name="type" class="form-select">
+                    <option value="">--- Barchasi ---</option>
+                    <option value="income" {% if request.GET.type == 'income' %}selected{% endif %}>Kirim</option>
+                    <option value="outcome" {% if request.GET.type == 'outcome' %}selected{% endif %}>Chiqim</option>
+                    <option value="transfer" {% if request.GET.type == 'transfer' %}selected{% endif %}>O'tkazma</option>
+                    <option value="adjustment" {% if request.GET.type == 'adjustment' %}selected{% endif %}>Tuzatish</option>
+                </select>
+            </div>
+            
+            <div class="col-md-3">
+                <label class="form-label">Boshlanish sanasi</label>
+                <input type="date" name="start_date" class="form-control" value="{{ request.GET.start_date }}">
+            </div>
+            
+            <div class="col-md-3">
+                <label class="form-label">Tugash sanasi</label>
+                <input type="date" name="end_date" class="form-control" value="{{ request.GET.end_date }}">
+            </div>
+            
+            <div class="col-md-3">
+                <label class="form-label">Mahsulot</label>
+                <select name="product" class="form-select">
+                    <option value="">--- Barchasi ---</option>
+                    {% for product in all_products %}
+                    <option value="{{ product.id }}" {% if request.GET.product == product.id|stringformat:"s" %}selected{% endif %}>
+                        {{ product.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="col-md-12 text-end">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search"></i> Qidirish
+                </button>
+                <a href="{% url 'inventory:movement_list' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-times"></i> Tozalash
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Jami Kirim</h6>
+                        <h3>{{ income_total }}</h3>
+                        <p class="card-text">dona mahsulot</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-arrow-down fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-danger">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Jami Chiqim</h6>
+                        <h3>{{ outcome_total }}</h3>
+                        <p class="card-text">dona mahsulot</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-arrow-up fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">O'tkazmalar</h6>
+                        <h3>{{ transfer_total }}</h3>
+                        <p class="card-text">dona mahsulot</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exchange-alt fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Harakatlar soni</h6>
+                        <h3>{{ movement_count }}</h3>
+                        <p class="card-text">jami operatsiya</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-history fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Movements Table -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">So'nggi harakatlar</h5>
+        <small class="text-muted">Oxirgi 50 ta harakat ko'rsatilmoqda</small>
+    </div>
+    
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Dokument №</th>
+                        <th>Sana</th>
+                        <th>Mahsulot</th>
+                        <th>Harakat turi</th>
+                        <th>Qayerdan</th>
+                        <th>Qayerga</th>
+                        <th>Miqdor</th>
+                        <th>Izoh</th>
+                        <th>Kim tomonidan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in movements %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            <strong>{{ movement.reference_number }}</strong>
+                        </td>
+                        <td>{{ movement.created_at|date:"d.m.Y H:i" }}</td>
+                        <td>
+                            <strong>{{ movement.product.name }}</strong><br>
+                            <small class="text-muted">{{ movement.product.barcode }}</small>
+                        </td>
+                        <td>
+                            {% if movement.movement_type == 'income' %}
+                            <span class="badge bg-success">Kirim</span>
+                            {% elif movement.movement_type == 'outcome' %}
+                            <span class="badge bg-danger">Chiqim</span>
+                            {% elif movement.movement_type == 'transfer' %}
+                            <span class="badge bg-info">O'tkazma</span>
+                            {% else %}
+                            <span class="badge bg-warning">Tuzatish</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if movement.from_warehouse %}
+                            {{ movement.from_warehouse.name }}
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if movement.to_warehouse %}
+                            {{ movement.to_warehouse.name }}
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary">{{ movement.quantity }} dona</span>
+                        </td>
+                        <td>
+                            {% if movement.description %}
+                            <small>{{ movement.description|truncatechars:50 }}</small>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ movement.created_by.username }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="10" class="text-center py-4">
+                            <i class="fas fa-exchange-alt fa-2x text-muted mb-3"></i><br>
+                            Hozircha harakatlar mavjud emas
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

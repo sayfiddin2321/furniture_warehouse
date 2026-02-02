@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Harakat Tafsilotlari{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-file-alt"></i> Harakat Tafsilotlari
+                </h4>
+            </div>
+
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <strong><i class="fas fa-tag"></i> Harakat turi:</strong><br>
+                            {% if movement.movement_type == 'income' %}
+                                <span class="badge bg-success">Kirim</span>
+                            {% elif movement.movement_type == 'outcome' %}
+                                <span class="badge bg-danger">Chiqim</span>
+                            {% elif movement.movement_type == 'transfer' %}
+                                <span class="badge bg-info">O'tkazma</span>
+                            {% elif movement.movement_type == 'adjustment' %}
+                                <span class="badge bg-warning">Tuzatish</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <strong><i class="fas fa-box"></i> Mahsulot:</strong><br>
+                            {{ movement.product.name }}
+                            {% if movement.product.barcode %}
+                            <br><small class="text-muted">{{ movement.product.barcode }}</small>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <strong><i class="fas fa-hashtag"></i> Miqdor:</strong><br>
+                            <span class="h5 text-primary">{{ movement.quantity }} dona</span>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        {% if movement.from_warehouse %}
+                        <div class="mb-3">
+                            <strong><i class="fas fa-arrow-right"></i> Qayerdan:</strong><br>
+                            {{ movement.from_warehouse.name }}
+                        </div>
+                        {% endif %}
+
+                        {% if movement.to_warehouse %}
+                        <div class="mb-3">
+                            <strong><i class="fas fa-arrow-left"></i> Qayerga:</strong><br>
+                            {{ movement.to_warehouse.name }}
+                        </div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <strong><i class="fas fa-user"></i> Amal qilgan:</strong><br>
+                            {{ movement.created_by.get_full_name|default:movement.created_by.username }}
+                        </div>
+
+                        <div class="mb-3">
+                            <strong><i class="fas fa-calendar-alt"></i> Vaqt:</strong><br>
+                            {{ movement.created_at|date:"d.m.Y H:i:s" }}
+                        </div>
+                    </div>
+                </div>
+
+                {% if movement.description %}
+                <div class="mb-3">
+                    <strong><i class="fas fa-comment"></i> Izoh:</strong><br>
+                    {{ movement.description }}
+                </div>
+                {% endif %}
+
+                <hr>
+
+                <!-- Product Info -->
+                <div class="card bg-light">
+                    <div class="card-header">
+                        <h6 class="mb-0"><i class="fas fa-info-circle"></i> Mahsulot haqida qo'shimcha ma'lumot</h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <strong>Kategoriya:</strong> {{ movement.product.category.name }}<br>
+                                <strong>Material:</strong> {{ movement.product.material }}<br>
+                                <strong>Rang:</strong> {{ movement.product.color }}
+                            </div>
+                            <div class="col-md-6">
+                                <strong>Narx:</strong> {{ movement.product.price|floatformat:0 }} so'm<br>
+                                <strong>Ombor:</strong> {{ movement.product.warehouse.name }}<br>
+                                <strong>Joriy miqdor:</strong> {{ movement.product.quantity }} dona
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-footer">
+                <div class="d-flex justify-content-between">
+                    <a href="{% url 'inventory:movement_list' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Harakatlar ro'yxatiga qaytish
+                    </a>
+                    <a href="{% url 'products:detail' movement.product.pk %}" class="btn btn-primary">
+                        <i class="fas fa-eye"></i> Mahsulotni ko'rish
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

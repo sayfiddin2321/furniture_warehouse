@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Yangi Kategoriya{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-plus"></i> Yangi Kategoriya
+                </h4>
+            </div>
+            
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Kategoriya nomi</label>
+                        {{ form.name }}
+                        {% if form.name.errors %}
+                        <div class="text-danger small">{{ form.name.errors }}</div>
+                        {% endif %}
+                        <small class="text-muted">Masalan: Stol, Stul, Shkaf, Divan</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Tavsif (ixtiyoriy)</label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                        <div class="text-danger small">{{ form.description.errors }}</div>
+                        {% endif %}
+                        <small class="text-muted">Kategoriya haqida qisqacha ma'lumot</small>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'categories:list' %}" class="btn btn-outline-secondary me-md-2">
+                            <i class="fas fa-times"></i> Bekor qilish
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Saqlash
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card mt-4">
+            <div class="card-header bg-light">
+                <h6 class="mb-0"><i class="fas fa-lightbulb"></i> Maslahatlar</h6>
+            </div>
+            <div class="card-body">
+                <ul class="mb-0">
+                    <li>Kategoriya nomi noyob bo'lishi kerak</li>
+                    <li>Kategoriyalar mahsulotlarni tartibga solishga yordam beradi</li>
+                    <li>Har bir mahsulot faqat bitta kategoriyaga tegishli bo'ladi</li>
+                    <li>Kategoriyalar qidiruv va hisobotlarda foydalaniladi</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+Django>=4.0
+Pillow>=9.0
+psycopg2-binary>=2.9
+django-crispy-forms>=1.14
+django-filter>=21.0
+reportlab>=3.6  # PDF hisobotlar uchun
+python-decouple>=3.6
+django-environ>=0.9

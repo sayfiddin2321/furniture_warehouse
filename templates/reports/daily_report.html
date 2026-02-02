@@ -1,0 +1,283 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Kunlik Hisobot{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-calendar-day"></i> Kunlik Hisobot</h2>
+    <div class="btn-group">
+        <a href="{% url 'reports:pdf_report' 'daily' %}" class="btn btn-danger">
+            <i class="fas fa-file-pdf"></i> PDF
+        </a>
+        <button class="btn btn-success" >
+            <i class="fas fa-file-excel"></i> Excel
+        </button>
+        <a href="{% url 'reports:monthly' %}" class="btn btn-info">
+            <i class="fas fa-calendar-alt"></i> Oylik
+        </a>
+    </div>
+</div>
+
+<!-- Report Header -->
+<div class="card mb-4">
+    <div class="card-body text-center">
+        <h4>Mebel Ombori Tizimi</h4>
+        <h1 class="display-6">Kunlik Hisobot</h1>
+        <h3 class="text-muted">{{ date|date:"d F Y" }}</h3>
+        <p class="mb-0">Tayyorlangan: {% now "H:i" %}</p>
+    </div>
+</div>
+
+<!-- Daily Summary -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-success">
+            <div class="card-body text-center">
+                <h6>JAMI KIRIM</h6>
+                <h2>{{ total_income }}</h2>
+                <p class="mb-0">dona mahsulot</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-danger">
+            <div class="card-body text-center">
+                <h6>JAMI CHIQIM</h6>
+                <h2>{{ total_outcome }}</h2>
+                <p class="mb-0">dona mahsulot</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-info">
+            <div class="card-body text-center">
+                <h6>HARAKATLAR</h6>
+                <h2>{{ movements|length }}</h2>
+                <p class="mb-0">ta operatsiya</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card text-white bg-warning">
+            <div class="card-body text-center">
+                <h6>FOYDALANUVCHILAR</h6>
+                <h2>{{ users_count|default:"1" }}</h2>
+                <p class="mb-0">ta faol</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detailed Movements Table -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-list"></i> Kunlik Harakatlar Tafsilotlari</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped table-hover" id="dailyMovementsTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Vaqt</th>
+                        <th>Mahsulot nomi</th>
+                        <th>Kategoriya</th>
+                        <th>Harakat turi</th>
+                        <th>Miqdor</th>
+                        <th>Ombor</th>
+                        <th>Amal qilgan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in movements %}
+                    <tr>
+                        <td>{{ movement.created_at|date:"H:i" }}</td>
+                        <td>
+                            <strong>{{ movement.product.name }}</strong>
+                            {% if movement.product.barcode %}
+                            <br><small class="text-muted">{{ movement.product.barcode }}</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ movement.product.category.name }}</td>
+                        <td>
+                            {% if movement.movement_type == 'income' %}
+                                <span class="badge bg-success">Kirim</span>
+                            {% elif movement.movement_type == 'outcome' %}
+                                <span class="badge bg-danger">Chiqim</span>
+                            {% elif movement.movement_type == 'transfer' %}
+                                <span class="badge bg-info">O'tkazma</span>
+                            {% elif movement.movement_type == 'adjustment' %}
+                                <span class="badge bg-warning">Tuzatish</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge bg-primary">{{ movement.quantity }}</span>
+                        </td>
+                        <td>
+                            {% if movement.movement_type == 'transfer' %}
+                                {{ movement.from_warehouse.name }} → {{ movement.to_warehouse.name }}
+                            {% else %}
+                                {{ movement.product.warehouse.name }}
+                            {% endif %}
+                        </td>
+                        <td>{{ movement.created_by.get_full_name|default:movement.created_by.username }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="text-center">Bugun harakatlar yo'q</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Warehouse Statistics -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-warehouse"></i> Omborlar Bo'yicha Statistikalar</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-bordered" id="dailyReportTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Ombor Nomi</th>
+                        <th>Kirim</th>
+                        <th>Chiqim</th>
+                        <th>Balans</th>
+                        <th>Operatsiyalar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stat in warehouse_stats %}
+                    <tr>
+                        <td><strong>{{ stat.warehouse.name }}</strong></td>
+                        <td class="text-success">{{ stat.income }} dona</td>
+                        <td class="text-danger">{{ stat.outcome }} dona</td>
+                        <td class="{% if stat.balance > 0 %}text-success{% else %}text-danger{% endif %}">
+                            <strong>{{ stat.balance }} dona</strong>
+                        </td>
+                        <td>
+                            {% with count=stat.warehouse.incoming_movements.count|add:stat.warehouse.outgoing_movements.count %}
+                            {{ count }}
+                            {% endwith %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center">Ma'lumot mavjud emas</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="table-secondary">
+                    <tr>
+                        <th>JAMI</th>
+                        <th>{{ total_income }} dona</th>
+                        <th>{{ total_outcome }} dona</th>
+                        <th>{{ total_income|add:total_outcome }} dona</th>
+                        <th>{{ movements|length }}</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Daily Movements Detail -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-exchange-alt"></i> Kunlik Harakatlar Tafsilotlari</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead class="table-light">
+                    <tr>
+                        <th>Vaqt</th>
+                        <th>Mahsulot</th>
+                        <th>Turi</th>
+                        <th>Qayerdan</th>
+                        <th>Qayerga</th>
+                        <th>Miqdor</th>
+                        <th>Izoh</th>
+                        <th>Kim</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in movements %}
+                    <tr>
+                        <td>{{ movement.created_at|date:"H:i" }}</td>
+                        <td>{{ movement.product.name }}</td>
+                        <td>
+                            {% if movement.movement_type == 'income' %}
+                            <span class="badge bg-success">Kirim</span>
+                            {% elif movement.movement_type == 'outcome' %}
+                            <span class="badge bg-danger">Chiqim</span>
+                            {% elif movement.movement_type == 'transfer' %}
+                            <span class="badge bg-info">O'tkazma</span>
+                            {% else %}
+                            <span class="badge bg-warning">Tuzatish</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ movement.from_warehouse.name|default:"-" }}</td>
+                        <td>{{ movement.to_warehouse.name|default:"-" }}</td>
+                        <td>{{ movement.quantity }} dona</td>
+                        <td><small>{{ movement.description|default:"-"|truncatechars:30 }}</small></td>
+                        <td>{{ movement.created_by.username }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted py-4">
+                            Bugun hech qanday harakat amalga oshirilmagan
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Print Section -->
+<div class="mt-4 no-print">
+    <div class="alert alert-info">
+        <i class="fas fa-print"></i>
+        Hisobotni chop etish uchun "Print" tugmasini bosing yoki Ctrl+P tugmalarini bosing.
+        Faqat asosiy ma'lumotlar chop etiladi.
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        .no-print, .navbar, .sidebar, .footer {
+            display: none !important;
+        }
+        
+        .card {
+            border: 1px solid #000 !important;
+            box-shadow: none !important;
+        }
+        
+        h1, h2, h3 {
+            color: #000 !important;
+        }
+        
+        body {
+            font-size: 12pt;
+            background: #fff !important;
+        }
+    }
+    
+    .display-6 {
+        font-size: 2.5rem;
+        font-weight: 300;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Mahsulotni O'chirish{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-exclamation-triangle"></i> Mahsulotni O'chirish
+                </h4>
+            </div>
+            
+            <div class="card-body">
+                <div class="text-center mb-4">
+                    <i class="fas fa-trash-alt fa-4x text-danger mb-3"></i>
+                    <h5>Ushbu mahsulotni o'chirishni tasdiqlaysizmi?</h5>
+                </div>
+                
+                <div class="card mb-4">
+                    <div class="card-body">
+                        <h5>{{ product.name }}</h5>
+                        <div class="row">
+                            <div class="col-6">
+                                <p class="mb-1"><strong>Kategoriya:</strong> {{ product.category.name }}</p>
+                                <p class="mb-1"><strong>Ombor:</strong> {{ product.warehouse.name }}</p>
+                            </div>
+                            <div class="col-6">
+                                <p class="mb-1"><strong>Miqdor:</strong> {{ product.quantity }} dona</p>
+                                <p class="mb-1"><strong>Narx:</strong> {{ product.price|floatformat:0 }} so'm</p>
+                            </div>
+                        </div>
+                        
+                        {% if product.quantity > 0 %}
+                        <div class="alert alert-warning mt-3">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            Omborda hali {{ product.quantity }} dona mahsulot mavjud!
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <div class="alert alert-info">
+                    <h6><i class="fas fa-info-circle"></i> O'chirish natijalari:</h6>
+                    <ul class="mb-0">
+                        <li>Mahsulot ro'yxatdan o'chiriladi</li>
+                        <li>Barcha harakatlar tarixi saqlanib qoladi</li>
+                        <li>Hisobotlarda ko'rsatilmaydi</li>
+                        <li>Qayta tiklash imkoni yo'q</li>
+                    </ul>
+                </div>
+                
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'products:detail' product.pk %}" class="btn btn-outline-secondary me-md-2">
+                            <i class="fas fa-times"></i> Bekor qilish
+                        </a>
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-trash"></i> Ha, o'chirishni tasdiqlayman
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

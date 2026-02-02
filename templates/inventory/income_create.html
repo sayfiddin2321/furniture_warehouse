@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Kirim Qilish{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-plus-circle"></i> Kirim Qilish
+                </h4>
+            </div>
+            
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    
+                    {% if form.errors %}
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Iltimos, formani to'g'ri to'ldiring!
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Mahsulot</label>
+                        {{ form.product }}
+                        {% if form.product.errors %}
+                        <div class="text-danger small">{{ form.product.errors }}</div>
+                        {% endif %}
+                        <small class="text-muted">Kirim qilmoqchi bo'lgan mahsulotingizni tanlang</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Kirim miqdori</label>
+                        <div class="input-group">
+                            {{ form.quantity }}
+                            <span class="input-group-text">dona</span>
+                        </div>
+                        {% if form.quantity.errors %}
+                        <div class="text-danger small">{{ form.quantity.errors }}</div>
+                        {% endif %}
+                        <small class="text-muted">Qancha miqdorda kirim qilmoqchisiz?</small>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Izoh (ixtiyoriy)</label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                        <div class="text-danger small">{{ form.description.errors }}</div>
+                        {% endif %}
+                        <small class="text-muted">Kirim sababi yoki qo'shimcha ma'lumot</small>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'inventory:movement_list' %}" class="btn btn-outline-secondary me-md-2">
+                            <i class="fas fa-times"></i> Bekor qilish
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-check"></i> Kirimni qayd etish
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card-footer bg-light">
+                <div class="row">
+                    <div class="col-6">
+                        <small class="text-muted">
+                            <i class="fas fa-info-circle"></i>
+                            Kirim qilingan mahsulot ombordagi miqdoriga qo'shiladi
+                        </small>
+                    </div>
+                    <div class="col-6 text-end">
+                        <small class="text-muted">
+                            <i class="fas fa-calendar-alt"></i>
+                            {% now "d.m.Y H:i" %}
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Auto-focus quantity input
+        const quantityInput = document.querySelector('input[name="quantity"]');
+        if (quantityInput) {
+            quantityInput.focus();
+        }
+        
+        // Quantity validation
+        quantityInput.addEventListener('change', function() {
+            const value = parseInt(this.value);
+            if (isNaN(value) || value <= 0) {
+                this.value = 1;
+                showToast('Miqdor 0 dan katta bo\'lishi kerak!', 'warning');
+            }
+        });
+        
+        // Show current stock for selected product
+        const productSelect = document.querySelector('select[name="product"]');
+        if (productSelect) {
+            // Demo ma'lumotlar
+            const stockInfo = document.createElement('div');
+            stockInfo.className = 'mt-2 alert alert-info';
+            stockInfo.id = 'stock-info';
+            productSelect.parentNode.appendChild(stockInfo);
+            
+            productSelect.addEventListener('change', function() {
+                const selectedText = this.options[this.selectedIndex].text;
+                if (selectedText && selectedText !== '---------') {
+                    // Demo - haqiqiy loyihada AJAX so'rovi bo'ladi
+                    stockInfo.innerHTML = `
+                        <i class="fas fa-box"></i> 
+                        Tanlangan mahsulotning joriy zaxirasi: 
+                        <strong>${Math.floor(Math.random() * 50) + 10} dona</strong>
+                    `;
+                } else {
+                    stockInfo.innerHTML = '';
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,299 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .product-image-large {
+        width: 100%;
+        height: 300px;
+        object-fit: cover;
+        border-radius: 10px;
+    }
+    
+    .stock-level {
+        font-size: 1.5rem;
+        font-weight: bold;
+    }
+    
+    .stock-low { color: #dc3545; }
+    .stock-medium { color: #ffc107; }
+    .stock-high { color: #28a745; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-8">
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{% url 'products:list' %}">Mahsulotlar</a></li>
+                <li class="breadcrumb-item active">{{ product.name }}</li>
+            </ol>
+        </nav>
+    </div>
+    <div class="col-md-4 text-end">
+        <div class="btn-group">
+            <a href="{% url 'products:edit' product.pk %}" class="btn btn-warning">
+                <i class="fas fa-edit"></i> Tahrirlash
+            </a>
+            {% if user.is_administrator %}
+            <a href="{% url 'products:delete' product.pk %}" class="btn btn-danger">
+                <i class="fas fa-trash"></i> O'chirish
+            </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Product Image -->
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-body text-center">
+                {% if product.image %}
+                <img src="{{ product.image.url }}" alt="{{ product.name }}" class="product-image-large mb-3">
+                {% else %}
+                <div class="product-image-large bg-light d-flex align-items-center justify-content-center mb-3">
+                    <i class="fas fa-chair fa-6x text-muted"></i>
+                </div>
+                {% endif %}
+                
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="stat-value {% if product.is_low_stock %}stock-low{% else %}stock-high{% endif %}">
+                            {{ product.quantity }}
+                        </div>
+                        <div class="stat-label">Joriy zaxira</div>
+                    </div>
+                    <div class="col-6">
+                        <div class="stat-value text-warning">
+                            {{ product.min_quantity }}
+                        </div>
+                        <div class="stat-label">Minimal miqdor</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-bolt"></i> Tezkor Harakatlar</h6>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'inventory:income_create' %}?product={{ product.id }}" class="btn btn-success">
+                        <i class="fas fa-plus-circle"></i> Bu mahsulotga kirim qilish
+                    </a>
+                    <a href="{% url 'inventory:outcome_create' %}?product={{ product.id }}" class="btn btn-danger">
+                        <i class="fas fa-minus-circle"></i> Bu mahsulotdan chiqim qilish
+                    </a>
+                    {% if user.is_administrator %}
+                    <a href="{% url 'inventory:transfer_create' %}?product={{ product.id }}" class="btn btn-info">
+                        <i class="fas fa-exchange-alt"></i> Boshqa omborga o'tkazish
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Product Details -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h4 class="mb-0">{{ product.name }}</h4>
+            </div>
+            
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <th width="40%">Kategoriya:</th>
+                                <td>
+                                    <span class="badge bg-secondary">{{ product.category.name }}</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Material:</th>
+                                <td>{{ product.get_material_display }}</td>
+                            </tr>
+                            <tr>
+                                <th>Rang:</th>
+                                <td>
+                                    <span class="badge" style="background-color: {{ product.color|lower }}; color: white;">
+                                        {{ product.color }}
+                                    </span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Shtrix-kod:</th>
+                                <td><code>{{ product.barcode }}</code></td>
+                            </tr>
+                        </table>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <th width="40%">Narxi:</th>
+                                <td class="h5 text-success">{{ product.price|floatformat:0 }} so'm</td>
+                            </tr>
+                            <tr>
+                                <th>Umumiy qiymat:</th>
+                                <td class="h5 text-primary">{{ product.get_total_value|floatformat:0 }} so'm</td>
+                            </tr>
+                            <tr>
+                                <th>Ombor:</th>
+                                <td>
+                                    <span class="badge bg-info">{{ product.warehouse.name }}</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Qo'shilgan sana:</th>
+                                <td>{{ product.created_at|date:"d.m.Y H:i" }}</td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+                
+                {% if product.description %}
+                <div class="mt-4">
+                    <h6>Tavsif:</h6>
+                    <div class="border rounded p-3 bg-light">
+                        {{ product.description|linebreaks }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Movement History -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history"></i> So'nggi Harakatlar</h5>
+            </div>
+            <div class="card-body">
+                {% if movement_history %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Sana</th>
+                                <th>Turi</th>
+                                <th>Miqdor</th>
+                                <th>Izoh</th>
+                                <th>Kim</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for movement in movement_history %}
+                            <tr>
+                                <td>{{ movement.created_at|date:"d.m.Y H:i" }}</td>
+                                <td>
+                                    {% if movement.movement_type == 'income' %}
+                                    <span class="badge bg-success">Kirim</span>
+                                    {% elif movement.movement_type == 'outcome' %}
+                                    <span class="badge bg-danger">Chiqim</span>
+                                    {% elif movement.movement_type == 'transfer' %}
+                                    <span class="badge bg-info">O'tkazma</span>
+                                    {% else %}
+                                    <span class="badge bg-warning">Tuzatish</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ movement.quantity }} dona</td>
+                                <td><small>{{ movement.description|default:"-" }}</small></td>
+                                <td>{{ movement.created_by.username }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-end">
+                    <a href="{% url 'inventory:movement_list' %}?product={{ product.id }}" class="btn btn-sm btn-outline-primary">
+                        <i class="fas fa-list"></i> Barcha harakatlarni ko'rish
+                    </a>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-history fa-2x mb-3"></i>
+                    <p>Hozircha bu mahsulot uchun harakatlar mavjud emas</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stock Level Info -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="fas fa-chart-line"></i> Zaxira Holati</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-8">
+                <div class="progress" style="height: 30px;">
+                    {% with max_qty=product.quantity|add:product.min_quantity %}
+                    {% widthratio product.quantity max_qty 100 as stock_percent %}
+                    {% widthratio product.min_quantity max_qty 100 as min_percent %}
+                    
+                    <div class="progress-bar bg-success" role="progressbar" 
+                         style="width: {{ stock_percent }}%;">
+                        Mavjud: {{ product.quantity }} dona
+                    </div>
+                    <div class="progress-bar bg-warning" role="progressbar" 
+                         style="width: {{ min_percent }}%;">
+                        Minimal: {{ product.min_quantity }} dona
+                    </div>
+                    {% endwith %}
+                </div>
+                
+                <div class="mt-3">
+                    {% if product.quantity <= 0 %}
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <strong>Diqqat!</strong> Bu mahsulot omborda tugagan.
+                    </div>
+                    {% elif product.is_low_stock %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Ogohlantirish!</strong> Bu mahsulotning zaxirasi kam qolgan.
+                        {% if product.quantity < product.min_quantity %}
+                        Zaxira minimal miqdordan ham past.
+                        {% endif %}
+                    </div>
+                    {% else %}
+                    <div class="alert alert-success">
+                        <i class="fas fa-check-circle"></i>
+                        <strong>Yaxshi!</strong> Bu mahsulotning zaxirasi yetarli.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="card bg-light">
+                    <div class="card-body">
+                        <h6>Ma'lumotlar:</h6>
+                        <ul class="mb-0">
+                            <li>Oxirgi yangilangan: {{ product.updated_at|date:"d.m.Y H:i" }}</li>
+                            <li>Holati: 
+                                {% if product.is_active %}
+                                <span class="badge bg-success">Faol</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Nofaol</span>
+                                {% endif %}
+                            </li>
+                            <li>ID: {{ product.id }}</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Chiqim Qilish{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h4 class="mb-0">
+                    <i class="fas fa-minus-circle"></i> Chiqim Qilish
+                </h4>
+            </div>
+            
+            <div class="card-body">
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        Diqqat! Chiqim qilish ombordagi mahsulot miqdorini kamaytiradi.
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Mahsulot</label>
+                        {{ form.product }}
+                        {% if form.product.errors %}
+                        <div class="text-danger small">{{ form.product.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Chiqim miqdori</label>
+                        <div class="input-group">
+                            {{ form.quantity }}
+                            <span class="input-group-text">dona</span>
+                        </div>
+                        {% if form.quantity.errors %}
+                        <div class="text-danger small">{{ form.quantity.errors }}</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Sabab (majburiy)</label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                        <div class="text-danger small">{{ form.description.errors }}</div>
+                        {% endif %}
+                        <small class="text-muted">Nima uchun chiqim qilinyapti? (sotish, buzilish, boshqa)</small>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% url 'inventory:movement_list' %}" class="btn btn-outline-secondary me-md-2">
+                            <i class="fas fa-times"></i> Bekor qilish
+                        </a>
+                        <button type="submit" class="btn btn-danger">
+                            <i class="fas fa-check"></i> Chiqimni qayd etish
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="card-footer bg-light">
+                <div class="alert alert-info mb-0">
+                    <div class="d-flex">
+                        <div class="me-3">
+                            <i class="fas fa-info-circle fa-2x"></i>
+                        </div>
+                        <div>
+                            <h6>Chiqim qilish qoidalari:</h6>
+                            <ul class="mb-0">
+                                <li>Chiqim miqdori ombordagi miqdordan ko'p bo'lmasligi kerak</li>
+                                <li>Har bir chiqim uchun sabab ko'rsatilishi shart</li>
+                                <li>Chiqimlar tarixi saqlanib qoladi</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Product selection handler
+        const productSelect = document.querySelector('select[name="product"]');
+        const quantityInput = document.querySelector('input[name="quantity"]');
+        const stockInfo = document.createElement('div');
+        stockInfo.className = 'mt-2 mb-3 p-2 border rounded bg-light';
+        stockInfo.id = 'current-stock-info';
+        
+        if (productSelect) {
+            productSelect.parentNode.appendChild(stockInfo);
+            
+            productSelect.addEventListener('change', function() {
+                updateStockInfo();
+            });
+            
+            quantityInput.addEventListener('input', function() {
+                updateStockInfo();
+            });
+            
+            function updateStockInfo() {
+                const selectedText = productSelect.options[productSelect.selectedIndex].text;
+                if (selectedText && selectedText !== '---------') {
+                    const currentStock = Math.floor(Math.random() * 100) + 20; // Demo
+                    const requestedQty = parseInt(quantityInput.value) || 0;
+                    
+                    let message = `<i class="fas fa-box"></i> Joriy zaxira: <strong>${currentStock} dona</strong>`;
+                    
+                    if (requestedQty > 0) {
+                        if (requestedQty > currentStock) {
+                            message += ` <span class="badge bg-danger"><i class="fas fa-exclamation-triangle"></i> Yetarli emas!</span>`;
+                        } else {
+                            const remaining = currentStock - requestedQty;
+                            message += ` | Chiqimdan keyin: <strong>${remaining} dona</strong>`;
+                            
+                            if (remaining <= 10) {
+                                message += ` <span class="badge bg-warning"><i class="fas fa-exclamation-circle"></i> Kam qoladi!</span>`;
+                            }
+                        }
+                    }
+                    
+                    stockInfo.innerHTML = message;
+                } else {
+                    stockInfo.innerHTML = '';
+                }
+            }
+            
+            // Initial update
+            updateStockInfo();
+        }
+    });
+</script>
+{% endblock %}
